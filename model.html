@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Diabetes risk model</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#fffefb">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;700&family=Averia+Serif+Libre:wght@700&family=Caveat:wght@700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav aria-label="Pages"><b>Diabetes, explained</b><a href="index.html">Home</a><a href="risks.html">Risks</a><a href="help.html">How you can help</a><a href="model.html" aria-current="page">Model</a></nav>
+<main>
+<form id="form" autocomplete="off">
+  <div>
+    <h1>Try the model</h1>
+    <p style="margin-top:10px">Put in someone's measurements and it estimates the chance that they've been diagnosed with diabetes.</p>
+  </div>
+  <fieldset>
+    <legend>Which model?</legend>
+    <div class="pick">
+      <input type="radio" name="group" id="g-women" value="women" checked><label for="g-women">Women</label>
+      <input type="radio" name="group" id="g-men" value="men"><label for="g-men">Men</label>
+      <input type="radio" name="group" id="g-both" value="both"><label for="g-both">Both</label>
+    </div>
+  </fieldset>
+  <fieldset id="sexbox" hidden>
+    <legend>Sex</legend>
+    <div class="pick">
+      <input type="radio" name="sex" id="s-woman" value="0" checked><label for="s-woman">Woman</label>
+      <input type="radio" name="sex" id="s-man" value="1"><label for="s-man">Man</label>
+    </div>
+  </fieldset>
+  <div id="fields"></div>
+  <details>
+    <summary>Don't know the BMI? Work it out</summary>
+    <div class="pick" style="margin-top:8px">
+      <input type="radio" name="units" id="u-us" value="us" checked><label for="u-us">Feet and pounds</label>
+      <input type="radio" name="units" id="u-metric" value="metric"><label for="u-metric">Metric</label>
+    </div>
+    <div class="bmi" id="us">
+      <div class="f"><label for="ft">Feet</label><input id="ft" type="number" inputmode="numeric" min="0"></div>
+      <div class="f"><label for="inch">Inches</label><input id="inch" type="number" inputmode="decimal" min="0" step="any"></div>
+      <div class="f"><label for="lb">Pounds</label><input id="lb" type="number" inputmode="decimal" min="0" step="any"></div>
+    </div>
+    <div class="bmi" id="metric" hidden>
+      <div class="f"><label for="cm">Height, cm</label><input id="cm" type="number" inputmode="decimal" min="0" step="any"></div>
+      <div class="f"><label for="kg">Weight, kg</label><input id="kg" type="number" inputmode="decimal" min="0" step="any"></div>
+    </div>
+    <p class="note" id="bmiNote" aria-live="polite">The answer goes into the BMI box above.</p>
+  </details>
+  <fieldset>
+    <legend>Has a parent, brother or sister had diabetes?</legend>
+    <div class="pick">
+      <input type="radio" name="family" id="f-no" value="0"><label for="f-no">No or not sure</label>
+      <input type="radio" name="family" id="f-yes" value="1" checked><label for="f-yes">Yes</label>
+    </div>
+  </fieldset>
+  <div class="row">
+    <button type="button" id="clear">Clear all</button>
+    <button type="button" id="example">Fill in the example</button>
+  </div>
+  <p class="note">The numbers already filled in are for a made-up person. If you don't know something, leave it empty and the model uses a typical value. Nothing you type leaves your browser.</p>
+</form>
+
+<section id="out" aria-label="Result">
+  <div id="stick">
+    <svg id="drop" viewBox="0 0 240 300" role="img" aria-label="Blood drop filled to the estimated risk">
+      <defs><clipPath id="shape"><path d="M120 6C150 70 226 122 226 192a106 102 0 0 1-212 0C14 122 90 70 120 6Z"/></clipPath></defs>
+      <g clip-path="url(#shape)">
+        <rect width="240" height="300" fill="#fff"/>
+        <g id="level"><path d="M-10 6Q50-8 120 6T250 6V320H-10Z" fill="#d8432b"/></g>
+        <path d="M14 192a106 102 0 0 0 212 0c0 60-60 76-106 76S30 240 14 192Z" fill="#1f2650" opacity=".12"/>
+      </g>
+      <path d="M52 176c4-26 18-46 32-62" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" opacity=".75"/>
+      <path d="M120 6C150 70 226 122 226 192a106 102 0 0 1-212 0C14 122 90 70 120 6Z" fill="none" stroke="#1f2650" stroke-width="5"/>
+      <line id="cut" x1="34" x2="206" stroke="#1f2650" stroke-width="2.5" stroke-dasharray="6 5"/>
+      <text id="cutText" x="120" text-anchor="middle" font-size="22" font-weight="700" font-family="Caveat,'Segoe Print',cursive" fill="#fff"></text>
+    </svg>
+    <div aria-live="polite">
+      <div id="num"></div>
+      <div id="verdict"></div>
+    </div>
+    <div id="was"></div>
+    <p id="explain"></p>
+    <p>This is a student project, so please don't treat it as a diagnosis. If you're worried, ask a doctor for a blood test.</p>
+  </div>
+</section>
+</main>
+<a id="peek" href="#out" aria-label="Go to the result"><b></b><span></span></a>
+
+<section class="band"><div>
+  <h2>Why it gave that answer</h2>
+  <p>Each bar compares this person with the average person in the survey. A long bar doesn't prove that one thing causes another.</p>
+  <div class="ends"><b></b><span><span>pushes it down</span><span>pushes it up</span></span></div>
+  <div id="bars"></div>
+</div></section>
+
+<section class="band pale"><div>
+  <h2 id="scoreTitle"></h2>
+  <p id="scoreIntro"></p>
+  <div class="stats" id="stats"></div>
+</div></section>
+
+<section class="band"><div>
+  <h2>How it works</h2>
+  <blockquote><p>"When I first tested my model, it spewed out hieroglyphics. Everything I coded seemed to make sense! After days of confusion, the answer came while I was cleaning data for a PhD researcher I was assisting. Looking at his numbers, I noticed all of his data was on the same scale."</p></blockquote>
+  <p>In that first model, my glucose and insulin values were in the hundreds, while the diabetes pedigree scores (a number for family history) rarely exceeded one. I scaled my data, reran the model, and it finally worked. The model on this page is scaled too.</p>
+  <p>This is a newer version, a logistic regression written in Python and trained on adults 21 and over from the CDC's <a href="https://wwwn.cdc.gov/nchs/nhanes/">NHANES health survey</a> from 2005 to 2010. Pregnant women were left out.</p>
+  <p>It estimates who already has a diabetes diagnosis, so it can't say who will get it later. Some people in the survey probably had diabetes without knowing, and they're counted here as not having it.</p>
+</div></section>
+
+<script>
+const MODELS = /*MODELS*/{"women": {"features": ["Pregnancies", "Glucose", "Blood pressure", "Skin thickness", "Insulin", "BMI", "Waist", "Upper blood pressure", "HDL cholesterol", "Triglycerides", "Family history", "Age"], "cutoff": 0.18, "bias": -2.4656186350267735, "weights": [0.0626298147347835, 1.2112355131451353, -0.27833716556918786, 0.02067840729953128, -0.12492312795369458, 0.1743154452099513, 0.21952729815645694, 0.2658119218951297, -0.13440882693147607, 0.06952976502520142, 0.36492030616552784, 0.48625421951834813, -0.17689879080220414], "mean": [3.0993150684931505, 106.5144596651446, 67.3722602739726, 23.781925418569255, 12.92529299847793, 29.310989345509892, 96.68976407914764, 121.84665144596651, 58.91133942161339, 127.47336377473364, 0.432648401826484, 51.14383561643836], "spread": [2.384714671955007, 36.178045947426405, 11.518389237621966, 7.005251657354636, 11.894300808917922, 7.280730150018629, 15.711909736078916, 19.74197485002366, 16.195795230165654, 99.8895416116633, 0.4954429959374471, 17.5612824589959], "squared": [1.0, 0.9581246284992675], "typical": {"Glucose": 98.0, "Blood pressure": 67.3, "Skin thickness": 23.9, "Insulin": 9.79, "BMI": 28.02, "Waist": 94.9, "Upper blood pressure": 118.0, "HDL cholesterol": 57.0, "Triglycerides": 106.0}, "trained": 2628, "tested": 657, "diabetics": 83, "caught": 68, "falseAlarms": 76, "auc": 0.914}, "men": {"features": ["Glucose", "Blood pressure", "Skin thickness", "Insulin", "BMI", "Waist", "Upper blood pressure", "HDL cholesterol", "Triglycerides", "Family history", "Age"], "cutoff": 0.18, "bias": -2.468308391344498, "weights": [1.045524608520808, -0.10393514748294458, 0.19081247940504503, 0.02283325060570041, -0.0004735668938974615, 0.20571391470000636, 0.13843440680513572, -0.019100902589100778, -0.22617797042829457, 0.47462200977358704, 0.5673022125642586, -0.12067804295358917], "mean": [111.66306243460063, 70.85535402860133, 14.71405650505755, 14.076100453435647, 28.6476630624346, 101.41001046389955, 125.12211370770841, 48.972793861178936, 148.55284269271016, 0.37949075688873385, 50.40286013254273], "spread": [37.09366775827596, 11.752201187754917, 6.441033642078787, 16.42273376042194, 6.070660552809944, 14.973675106017467, 16.71098836666365, 14.443108239797235, 133.28238514732092, 0.4852602624620625, 17.549448763915773], "squared": [1.0000000000000002, 0.9736076172694242], "typical": {"Glucose": 102.0, "Blood pressure": 70.7, "Skin thickness": 13.4, "Insulin": 10.04, "BMI": 27.81, "Waist": 100.0, "Upper blood pressure": 122.7, "HDL cholesterol": 47.0, "Triglycerides": 117.0}, "trained": 2867, "tested": 717, "diabetics": 88, "caught": 61, "falseAlarms": 91, "auc": 0.877}, "both": {"features": ["Sex", "Glucose", "Blood pressure", "Skin thickness", "Insulin", "BMI", "Waist", "Upper blood pressure", "HDL cholesterol", "Triglycerides", "Family history", "Age"], "cutoff": 0.18, "bias": -2.459976413586192, "weights": [-0.035804351361571056, 1.1025950734610668, -0.23667799176953017, 0.11544120409807715, -0.0850782147064279, 0.08661417721912394, 0.22799966245335757, 0.17733056371414296, -0.11950208991440865, -0.12146736630180813, 0.4453409821399943, 0.5820964880052556, -0.12296024152794718], "mean": [0.5175614194722475, 109.59617834394905, 69.13721565059144, 18.997579617834393, 13.503703366696998, 29.064904458598726, 99.22116469517744, 123.68083712465878, 53.52666060054595, 138.14194722474977, 0.40709736123748863, 50.978343949044586], "spread": [0.49969150137471796, 36.93118042123448, 11.806949569023717, 8.013928931934672, 13.094579332171422, 6.7839385964100405, 15.556564133300002, 18.4867980444961, 15.850931170335093, 115.26107192304303, 0.4912932929635436, 17.577512843603596], "squared": [1.0, 0.9593994459418475], "typical": {"Glucose": 101.0, "Blood pressure": 69.3, "Skin thickness": 18.0, "Insulin": 10.02, "BMI": 28.0, "Waist": 98.1, "Upper blood pressure": 120.7, "HDL cholesterol": 51.0, "Triglycerides": 112.0}, "trained": 5495, "tested": 1374, "diabetics": 171, "caught": 127, "falseAlarms": 147, "auc": 0.894}}/*END MODELS*/;
+
+/*CORE*/
+// Same steps as diabetes_model.py: fill in missing values, scale, add up, sigmoid.
+// values: {feature name: number or null}. Returns the risk and each feature's push.
+function risk(group, values) {
+  const m = MODELS[group], n = m.features.length, parts = {};
+  let score = m.bias;
+  m.features.forEach((name, i) => {
+    const x = values[name] || (m.typical[name] ?? 0); // empty or 0 = not measured
+    const z = (x - m.mean[i]) / m.spread[i];
+    let push = m.weights[i] * z;
+    if (name === "Age") push += m.weights[n] * (z ** 2 - m.squared[0]) / m.squared[1];
+    parts[name] = push;
+    score += push;
+  });
+  return { p: 1 / (1 + Math.exp(-score)), parts };
+}
+/*END CORE*/
+
+// name, id, label, hint, lowest and highest value in the survey, example
+const FIELDS = [
+  ["Age", "age", "Age", "years, 21 or older", 21, 85, 60],
+  ["Glucose", "glucose", "Glucose", "mg/dL, fasting", 36, 584, 118],
+  ["BMI", "bmi", "BMI", "kg/m²", 14.6, 130, 33],
+  ["Waist", "waist", "Waist", "cm (inches × 2.54)", 59, 167, 108],
+  ["Upper blood pressure", "upper", "Blood pressure, upper", "mmHg", 73, 224, 138],
+  ["Blood pressure", "lower", "Blood pressure, lower", "mmHg", 10, 132, 72],
+  ["HDL cholesterol", "hdl", "HDL cholesterol", "mg/dL", 13, 188, 45],
+  ["Triglycerides", "trig", "Triglycerides", "mg/dL, fasting", 14, 2742, 160],
+  ["Insulin", "insulin", "Insulin", "uU/mL, fasting", 0.8, 321, 16],
+  ["Skin thickness", "skin", "Skin thickness", "mm, back of upper arm", 2.6, 44, 26],
+  ["Pregnancies", "preg", "Pregnancies", "0 if none", 0, 34, 2],
+];
+const $ = id => document.getElementById(id);
+const chosen = name => document.querySelector(`input[name=${name}]:checked`).value;
+
+$("fields").innerHTML = FIELDS.map(([, id, label, hint, , , example]) =>
+  `<div class="f" id="${id}-box"><label for="${id}">${label}</label>
+   <input id="${id}" type="number" inputmode="decimal" step="any" min="0" value="${example}" aria-describedby="${id}-hint">
+   <small id="${id}-hint">${hint}</small></div>`).join("");
+
+function read() {
+  const values = { Sex: +chosen("sex"), "Family history": +chosen("family") };
+  for (const [name, id, , hint, low, high] of FIELDS) {
+    const text = $(id).value, x = text === "" ? null : +text;
+    const odd = x !== null && (name === "Age" ? x > high : x !== 0 && (x < low || x > high));
+    const small = $(id + "-hint");
+    small.textContent = odd ? `Outside what the model has seen (${low} to ${high})` : hint;
+    small.classList.toggle("warn", odd);
+    values[name] = x;
+  }
+  return values;
+}
+
+function update() {
+  const group = chosen("group"), m = MODELS[group], values = read();
+  $("sexbox").hidden = group !== "both";
+  $("preg-box").hidden = group !== "women";
+  const y = share => 294 - 288 * share;
+  $("cut").setAttribute("y1", y(m.cutoff));
+  $("cut").setAttribute("y2", y(m.cutoff));
+  $("cutText").setAttribute("y", y(m.cutoff) + 26);
+  $("cutText").textContent = `flagged from ${Math.round(m.cutoff * 100)}%`;
+
+  const ready = values.Age !== null && values.Age >= 21;
+  const { p, parts } = risk(group, values);
+  $("level").style.transform = `translateY(${ready ? y(p) : 300}px)`;
+  if (ready) {
+    const pct = p < 0.01 ? "<1%" : p > 0.99 ? ">99%" : Math.round(p * 100) + "%";
+    $("num").textContent = pct;
+    $("verdict").textContent = p >= m.cutoff ? "flagged as higher risk" : "not flagged";
+    $("explain").textContent = (values.Glucose ? "" : "Glucose is the strongest clue, so without it this is a much weaker guess. ") +
+      "The cutoff is low so the model misses fewer people. Because of that, more than half of the people it flags don't have a diagnosis.";
+    drawBars(m, values, parts);
+  } else {
+    $("num").textContent = "–";
+    $("verdict").textContent = values.Age === null ? "Enter an age to start" : "Only for ages 21 and over";
+    $("explain").textContent = "The model learned only from adults aged 21 and over.";
+    $("bars").innerHTML = "<p>Enter an age of 21 or over to see this.</p>";
+  }
+  drawScores(group, m);
+  $("peek").children[0].textContent = $("num").textContent;
+  $("peek").children[1].textContent = $("verdict").textContent;
+  return ready ? $("num").textContent : null;
+}
+
+// Remembers the result before the latest change, so people can see what it did.
+let before = null;
+function changed() {
+  const now = update();
+  $("was").textContent = before && now && before !== now ? `it was ${before} before that` : "";
+}
+function start() {
+  for (const id of ["ft", "inch", "lb", "cm", "kg"]) $(id).value = "";
+  $("bmiNote").textContent = "The answer goes into the BMI box above.";
+  before = update();
+  $("was").textContent = "";
+}
+
+function workOutBmi() {
+  const us = $("u-us").checked, n = id => +$(id).value;
+  $("us").hidden = !us;
+  $("metric").hidden = us;
+  const meters = us ? (n("ft") * 12 + n("inch")) * 0.0254 : n("cm") / 100, kilos = us ? n("lb") * 0.45359237 : n("kg");
+  const bmi = kilos / meters ** 2;
+  const ok = meters > 0.9 && meters < 2.6 && bmi > 8 && bmi < 150;
+  $("bmiNote").textContent = ok ? `BMI is ${bmi.toFixed(1)}. It's in the box above.` : "The answer goes into the BMI box above.";
+  if (ok) $("bmi").value = bmi.toFixed(1);
+}
+
+function drawBars(m, values, parts) {
+  const label = Object.fromEntries(FIELDS.map(f => [f[0], f[2]]));
+  const unknown = name => name in m.typical && !values[name];
+  const rows = Object.entries(parts).sort((a, b) => unknown(a[0]) - unknown(b[0]) || Math.abs(b[1]) - Math.abs(a[1]));
+  const most = Math.max(...rows.map(r => Math.abs(r[1])), 0.5);
+  $("bars").innerHTML = rows.map(([name, push]) => {
+    const width = Math.abs(push) / most * 50, up = push > 0;
+    return `<div class="bar"><span>${label[name] || name}</span>` + (unknown(name)
+      ? `<span class="note">Not known, so a typical value is used</span></div>`
+      : `<div class="track" role="img" aria-label="${up ? "raises" : "lowers"} the risk"><i style="width:${width}%;${up ? "left" : "right"}:50%;background:var(--${up ? "mark" : "cool"})"></i></div></div>`);
+  }).join("");
+}
+
+function drawScores(group, m) {
+  const healthy = m.tested - m.diabetics, pct = x => (x * 100).toFixed(1) + "%";
+  const right = (m.caught + healthy - m.falseAlarms) / m.tested;
+  $("scoreTitle").textContent = `It caught ${m.caught} of ${m.diabetics} people with diabetes`;
+  $("scoreIntro").textContent = `The ${group === "both" ? "women and men" : group}${group === "both" ? " (shared)" : "'s"} model learned from ${m.trained.toLocaleString("en")} people, then was tested on ${m.tested.toLocaleString("en")} others it had never seen.`;
+  $("stats").innerHTML = [
+    [pct(m.caught / m.diabetics), m.caught / m.diabetics, "of people with diabetes were caught (recall)."],
+    [`${m.falseAlarms} of ${healthy}`, m.falseAlarms / healthy, "people without a diagnosis were flagged anyway."],
+    [pct(right), right, `accuracy. Always answering "no diabetes" would get ${pct(healthy / m.tested)}, so look at the other numbers too.`],
+    [m.auc.toFixed(3), m.auc, "AUC, which is how well it ranks people by risk. 0.5 is guessing and 1 is perfect."],
+  ].map(([big, share, text]) => `<div><b>${big}</b><div class="meter"><i style="width:${share * 100}%"></i></div><p>${text}</p></div>`).join("");
+}
+
+$("form").addEventListener("input", e => {
+  if (e.target.closest("details")) workOutBmi();
+  changed();
+});
+$("form").addEventListener("change", () => { before = update(); });
+new IntersectionObserver(([e]) => $("peek").classList.toggle("away", e.isIntersecting || e.boundingClientRect.top < 0)).observe($("out"));
+$("form").addEventListener("submit", e => e.preventDefault());
+$("clear").addEventListener("click", () => {
+  for (const [, id] of FIELDS) $(id).value = "";
+  $("f-no").checked = true;
+  start();
+  $("age").focus();
+});
+$("example").addEventListener("click", () => {
+  for (const f of FIELDS) $(f[1]).value = f[6];
+  $("f-yes").checked = true;
+  start();
+});
+start();
+</script>
+</body>
+</html>

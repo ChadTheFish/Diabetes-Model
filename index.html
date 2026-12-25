@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Diabetes, explained</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#fffefb">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;700&family=Averia+Serif+Libre:wght@700&family=Caveat:wght@700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav aria-label="Pages"><b>Diabetes, explained</b><a href="index.html" aria-current="page">Home</a><a href="risks.html">Risks</a><a href="help.html">How you can help</a><a href="model.html">Model</a></nav>
+<main class="page">
+
+<section>
+  <h1>How diabetes works</h1>
+  <p class="intro">When you eat, your body turns a lot of the food into sugar, which travels through your blood to your cells. They use it for energy, but they need insulin to let it in. People get diabetes when there isn't enough insulin or their cells stop responding to it.</p>
+  <figure>
+    <div id="states" role="group" aria-label="Choose what to show">
+      <button type="button" id="b-normal">Without diabetes</button><button type="button" id="b-type1">Type 1</button><button type="button" id="b-type2">Type 2</button>
+    </div>
+    <svg id="scene" viewBox="0 0 960 400" role="img" aria-labelledby="caption"></svg>
+    <figcaption id="caption" aria-live="polite"></figcaption>
+  </figure>
+</section>
+
+<section class="side">
+  <div>
+    <h2>Many people don't know they have it</h2>
+    <p>About 40 million people in the US had diabetes in 2023, which is 12% of the country. <mark>More than a quarter of the adults who have it haven't been told by a doctor.</mark></p>
+    <p>Prediabetes is blood sugar that's high, but not high enough to be called diabetes yet. Around 8 in 10 adults in the US who have it don't know.</p>
+    <p>Worldwide, the number of people with diabetes went from 200 million in 1990 to 830 million in 2022.</p>
+    <p class="src">Numbers from the <a href="https://www.cdc.gov/diabetes/php/data-research/index.html">CDC</a> (and its <a href="https://www.cdc.gov/diabetes/about/index.html">basics page</a>) and the <a href="https://www.who.int/news-room/fact-sheets/detail/diabetes">WHO</a>.</p>
+  </div>
+  <figure>
+    <svg id="people" viewBox="0 0 340 300" role="img" aria-label="Eleven drawn people. Three of them are only outlines."></svg>
+    <figcaption class="hand">If these 11 adults all had diabetes, about 3 of them wouldn't know.</figcaption>
+  </figure>
+</section>
+
+<section>
+  <h2>The different types</h2>
+  <dl>
+    <dt>Type 2</dt><dd>By far the most common, at 90 to 95% of diagnosed cases. The body still makes insulin but stops responding to it properly. It develops over years, mostly in adults, though more kids and teens are getting it now. <button type="button" class="show" data-show="type2">See it in the drawing</button></dd>
+    <dt>Type 1</dt><dd>The immune system attacks the body by mistake, and it stops making insulin. People with type 1 have to take insulin every day. It often shows up in kids and young adults, but it can start at any age. <button type="button" class="show" data-show="type1">See it in the drawing</button></dd>
+    <dt>Gestational</dt><dd>This one starts during pregnancy. It usually goes away after the baby is born, but it makes type 2 more likely later on, for both the parent and the child.</dd>
+    <dt>Prediabetes</dt><dd>Blood sugar is above normal but below the diabetes range. It can often be reversed before it becomes type 2.</dd>
+  </dl>
+  <p class="src">From the CDC's <a href="https://www.cdc.gov/diabetes/about/index.html">diabetes basics</a>.</p>
+</section>
+
+<section class="side">
+  <div>
+    <h2>Keep reading</h2>
+    <p>Start with <a href="risks.html">the risks</a> if you want to know who gets diabetes and what the signs are. If someone you know has it, go to <a href="help.html">how you can help</a>, which also covers what to do when their blood sugar drops.</p>
+    <p>There's also <a href="model.html">a model</a> that estimates risk from a person's measurements. You can change the numbers and watch the estimate move.</p>
+  </div>
+  <p class="stuck">This is a student project. It can't tell you if you have diabetes, so if something here worries you, please talk to a doctor.</p>
+</section>
+</main>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="pen" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence baseFrequency=".018" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="7"/></filter></svg>
+<script>
+{
+  const $ = id => document.getElementById(id);
+  const INK = "#1f2650";
+
+  // blood: how many of the 16 sugars stay in the blood, open: how many doors open
+  const STATES = {
+    normal: { blood: 5, insulin: true, open: 3, text: "Insulin works like a key. It opens the cell's doors, sugar goes in, and there isn't much left in the blood." },
+    type1: { blood: 16, insulin: false, open: 0, text: "In type 1 the body makes little or no insulin. There are no keys, so the doors stay shut and the sugar piles up." },
+    type2: { blood: 13, insulin: true, open: 1, text: "In type 2 there is insulin, but the cell has stopped responding to it well, so most of the doors stay shut." },
+  };
+  const BLOOD = [[90,70],[262,112],[455,66],[640,108],[850,74],[175,108],[350,68],[545,116],[745,66],[905,112],[45,112],[215,62],[400,114],[595,64],[695,114],[800,116]];
+  const CELL = [[230,318],[330,345],[430,310],[540,348],[640,316],[730,342],[280,360],[485,362],[590,300],[380,300],[685,364]];
+  const DOORS = [260, 480, 700];
+
+  const sugar = `<path d="M-11-7l8-6h16v16l-8 7h-16z" fill="#fff" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/><path d="M-11-7h16v17M5-7l8-6" fill="none" stroke="${INK}" stroke-width="2"/>`;
+  const key = (x, i) => `<g transform="translate(${x} 176) rotate(${i * 9 - 8})" fill="none" stroke-linecap="round"><g stroke="${INK}" stroke-width="10"><circle r="10"/><path d="M0 11v32M0 30h11M0 41h11"/></g><g stroke="#ffcf3f" stroke-width="5"><circle r="10"/><path d="M0 11v32M0 30h11M0 41h11"/></g></g>`;
+  const redCell = (x, y, r) => `<g transform="translate(${x} ${y}) rotate(${r})"><ellipse rx="37" ry="23" fill="#e8705c"/><ellipse rx="17" ry="8" fill="#cf4a35"/></g>`;
+
+  const at = ([x, y], i) => `translate(${x}px, ${y}px) rotate(${i * 37 % 50 - 25}deg)`;
+  $("scene").innerHTML = `<g filter="url(#pen)">
+      <path d="M-20 34C200 14 380 52 560 32S840 22 980 38V146C800 128 640 160 470 142S140 130-20 148Z" fill="#ffc4bb"/>
+      <path d="M-20 34C200 14 380 52 560 32S840 22 980 38M-20 148C140 130 300 124 470 142S800 128 980 146" fill="none" stroke="${INK}" stroke-width="4"/>
+      ${redCell(130, 88, 12)}${redCell(312, 92, -18)}${redCell(500, 90, 20)}${redCell(690, 84, -8)}
+      <path d="M150 262C140 210 220 222 300 222H680C770 220 830 214 824 270C834 340 800 392 690 388H270C170 394 140 340 150 262Z" fill="#ffe9a8" stroke="${INK}" stroke-width="4"/>
+      ${DOORS.map(x => `<g class="door open"><path d="M${x - 28} 222h56" stroke="#ffe9a8" stroke-width="9"/><path d="M${x - 28} 222l-12 34M${x + 28} 222l12 34" stroke="${INK}" stroke-width="7" stroke-linecap="round"/></g>
+        <rect class="door shut" x="${x - 29}" y="213" width="58" height="18" rx="4" fill="#d8432b" stroke="${INK}" stroke-width="3"/>`).join("")}
+    </g>
+    <g class="insulin">${DOORS.map(key).join("")}</g>
+    ${BLOOD.map(() => `<g class="sugar">${sugar}</g>`).join("")}
+    <g font-family="Caveat,'Segoe Print',cursive" font-weight="700" font-size="30" fill="#2f56c6">
+      <text x="6" y="190">blood vessel</text><text x="846" y="320">a cell</text><text class="insulin" x="738" y="196">insulin</text><text class="insulin none" x="380" y="192">no insulin here</text>
+      <text x="16" y="250">sugar</text></g><g transform="translate(122 242)">${sugar}</g>`;
+  const all = name => [...$("scene").getElementsByClassName(name)];
+  const cubes = all("sugar"), still = matchMedia("(prefers-reduced-motion: reduce)");
+  cubes.forEach((el, i) => el.style.transform = at(BLOOD[i], i));
+
+  // Every sugar starts in the blood. The last few go through an open door into the cell.
+  const show = name => {
+    const s = STATES[name];
+    all("open").forEach((el, i) => el.classList.toggle("off", i >= s.open));
+    all("shut").forEach((el, i) => el.classList.toggle("off", i < s.open));
+    all("insulin").forEach(el => el.classList.toggle("off", el.classList.contains("none") === s.insulin));
+    cubes.forEach((el, i) => {
+      const now = getComputedStyle(el), from = { transform: now.transform, opacity: now.opacity };
+      const inCell = new DOMMatrix(now.transform).f > 222, goesIn = i >= s.blood;
+      const blood = at(BLOOD[i], i), end = goesIn ? at(CELL[15 - i], i) : blood;
+      el.getAnimations().forEach(a => a.cancel());
+      el.style.transform = end;
+      if (still.matches) return;
+      if (goesIn && !inCell) {
+        const door = DOORS.slice(0, s.open).reduce((a, b) => Math.abs(b - BLOOD[i][0]) < Math.abs(a - BLOOD[i][0]) ? b : a);
+        el.animate([from, { transform: at([door, 150], i), opacity: 1, offset: .45 }, { transform: at([door, 250], i), opacity: 1, offset: .7 }, { transform: end, opacity: 1 }],
+          { duration: 1500, delay: 200 + (15 - i) * 80, easing: "cubic-bezier(.77, 0, .175, 1)", fill: "backwards" });
+      } else if (!goesIn && inCell) {
+        el.animate([from, { transform: from.transform, opacity: 0, offset: .5 }, { transform: blood, opacity: 0, offset: .5 }, { transform: blood, opacity: 1 }], { duration: 420, easing: "ease" });
+      } else {
+        el.animate([from, { transform: end, opacity: 1 }], { duration: 300, easing: "cubic-bezier(.23, 1, .32, 1)" });
+      }
+    });
+    $("caption").textContent = s.text;
+    for (const k in STATES) $("b-" + k).setAttribute("aria-pressed", k === name);
+  };
+  for (const k in STATES) $("b-" + k).addEventListener("click", () => show(k));
+  for (const b of document.querySelectorAll(".show")) b.addEventListener("click", () => {
+    $("states").scrollIntoView({ behavior: still.matches ? "auto" : "smooth", block: "start" });
+    $("b-" + b.dataset.show).focus({ preventScroll: true });
+    show(b.dataset.show);
+  });
+  show("normal");
+
+  // Eleven people in two rows; three are only outlines (27.6% of adults with diabetes are undiagnosed)
+  const COLORS = ["#d8432b", "#2f56c6", "#ffcf3f", "#f08ea0"], UNKNOWN = [2, 5, 9];
+  $("people").innerHTML = `<g filter="url(#pen)">` + Array.from({ length: 11 }, (_, i) => {
+    const top = i < 6, x = top ? 30 + i * 56 : 58 + (i - 6) * 56, y = (top ? 34 : 176) + i % 3 * 5, no = UNKNOWN.includes(i);
+    const fill = no ? "none" : COLORS[i % 4], line = `stroke="${INK}" stroke-width="3" ${no ? 'stroke-dasharray="6 6"' : ""}`;
+    return `<circle cx="${x}" cy="${y}" r="14" fill="${no ? "none" : ["#8c5a3c", "#f0c3a0", "#c98d63"][i % 3]}" ${line}/>
+      <path d="M${x - 17} ${y + 62}C${x - 20} ${y + 10} ${x + 20} ${y + 10} ${x + 17} ${y + 62}Z" fill="${fill}" ${line}/>
+      <path d="M${x - 7} ${y + 62}v30M${x + 7} ${y + 62}v30" fill="none" ${line}/>`;
+  }).join("") + `</g>`;
+}
+</script>
+</body>
+</html>
